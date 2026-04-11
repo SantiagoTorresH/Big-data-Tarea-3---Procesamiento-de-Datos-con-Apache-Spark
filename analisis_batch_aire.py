@@ -19,17 +19,25 @@ df_limpio = df.select(
 
 # 4. Análisis Exploratorio (EDA)
 print("\n" + "="*60)
-print("ANÁLISIS DE CALIDAD DEL AIRE EN COLOMBIA - PROMEDIOS")
+print("EDA: TOP 10 MUNICIPIOS CON MAYOR CONTAMINACIÓN (PM10)")
 print("="*60)
 
-# Agrupamos por municipio para calcular el promedio de concentración
-resultado = df_limpio.groupBy("Municipio") \
-    .agg(F.avg("Valor").alias("Media_Contaminante"), 
-         F.count("Valor").alias("Num_Mediciones")) \
-    .orderBy(F.col("Media_Contaminante").desc())
+# Agrupamos con más métricas: Promedio, Máximo y Conteo
+resultado = df_limpio.filter(F.col("Contaminante") == "PM10") \
+    .groupBy("Municipio") \
+    .agg(
+        F.round(F.avg("Valor"), 2).alias("Promedio"), 
+        F.max("Valor").alias("Valor_Maximo"),
+        F.count("Valor").alias("Total_Muestras")
+    ) \
+    .orderBy(F.col("Promedio").desc())
 
 # Mostramos los resultados
 resultado.show(10, truncate=False)
+
+# Métricas generales del dataset para el video
+total_registros = df_limpio.count()
+print(f"Total de registros procesados tras limpieza: {total_registros}")
 
 # 5. Finalizar
 print("\nProcesamiento Batch completado exitosamente.")
