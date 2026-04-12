@@ -1,11 +1,11 @@
 from pyspark.sql import SparkSession
-from pyspark.sql.functions import from_json, col
+from pyspark.sql.functions import from_json, col, avg, count
 from pyspark.sql.types import StructType, StructField, StringType, FloatType, LongType
 
-spark = SparkSession.builder.appName("StreamingAire").getOrCreate()
+spark = SparkSession.builder.appName("StreamingAireAnalitica").getOrCreate()
 spark.sparkContext.setLogLevel("WARN")
 
-# Esquema de los datos que vienen de Kafka
+# Esquema de los datos
 schema = StructType([
     StructField("municipio", StringType()),
     StructField("variable", StringType()),
@@ -22,9 +22,15 @@ df = spark.readStream.format("kafka") \
 # Procesar JSON
 parsed_df = df.select(from_json(col("value").cast("string"), schema).alias("data")).select("data.*")
 
-# Mostrar en consola
-query = parsed_df.writeStream \
-    .outputMode("append") \
+# ANALÍTICA EN TIEMPO REAL: Calcular promedio y conteo por municipio
+
+stats_df = parsed_df.groupBy("municipio") \
+    .agg(avg("valor").alias("Promedio_Concentracion"), 
+         count("valor").alias("Total_Mediciones"))
+
+# Mostrar en consola (Modo 'complete' para ver la tabla actualizándose)
+query = stats_df.writeStream \
+    .outputMode("complete") \
     .format("console") \
     .start()
 
